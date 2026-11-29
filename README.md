@@ -11,5 +11,7 @@ tracked in one small text log, `site/.history.jsonl`.
 
 The full design is the package docstring: `src/safe_static_sync/__init__.py`.
 
-    uv sync
-    uv run python -c "import safe_static_sync; help(safe_static_sync)"
+To read it as a web page, with its diagrams rendered:
+
+    uv run sphinx-build docs tmp/docs/html
+    xdg-open tmp/docs/html/safe-static-sync.html
