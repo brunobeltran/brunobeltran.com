@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="review-token" content="__REVIEW_TOKEN__">
+    <title>Markdown review</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="document-name">
+        <span>Markdown review</span>
+        <strong id="filename">Loading document…</strong>
+      </div>
+      <button type="button" id="reload">Reload</button>
+    </header>
+    <main class="workspace">
+      <section class="document" aria-label="Document">
+        <div class="selection-toolbar">
+          <div class="view-bar">
+            <div class="view-switch" aria-label="Document view">
+              <button type="button" id="preview-button" aria-pressed="true">Preview</button>
+              <button type="button" id="source-button" aria-pressed="false">Source</button>
+            </div>
+            <button type="button" class="accent" id="new-comment" aria-keyshortcuts="Control+Enter Meta+Enter" disabled>Comment on selection</button>
+          </div>
+          <p id="selection-status" class="selection-status" aria-live="polite">Select text to start a thread.</p>
+        </div>
+        <article class="markdown" id="preview" aria-label="Rendered Markdown" tabindex="0"></article>
+        <textarea id="source" aria-label="Markdown source" readonly spellcheck="false" hidden></textarea>
+      </section>
+      <aside class="discussion" aria-labelledby="discussion-title">
+        <div class="discussion-header">
+          <h2 id="discussion-title">Discussion</h2>
+          <span id="thread-count" class="muted"></span>
+        </div>
+        <p id="status" class="status" role="status" hidden></p>
+        <form id="composer" hidden>
+          <h3 id="composer-title">New thread</h3>
+          <p id="composer-context" class="quote"></p>
+          <label for="author">Name</label>
+          <input id="author" name="author" type="text" autocomplete="nickname" required maxlength="100">
+          <label for="message">Comment</label>
+          <textarea id="message" name="body" rows="4" required maxlength="32000"></textarea>
+          <div class="form-actions">
+            <button type="button" id="cancel">Cancel</button>
+            <button type="submit" class="accent" id="submit">Post comment</button>
+          </div>
+        </form>
+        <p id="empty-discussion" class="muted" hidden>No comments yet.</p>
+        <div id="threads" aria-label="Comment threads"></div>
+      </aside>
+    </main>
+  </body>
+</html>

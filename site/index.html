@@ -1,206 +1,303 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bruno Beltran</title>
-<meta name="description" content="Bruno Beltran — contact information.">
-<meta name="color-scheme" content="light">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23eeeeee'/%3E%3Crect x='3' y='3' width='5' height='10' fill='%23d70087'/%3E%3Crect x='9' y='3' width='4' height='10' fill='%23005f87'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/ubuntu-mono.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-  @font-face {
-    font-family: "Ubuntu Mono";
-    src: url("fonts/ubuntu-mono.woff2") format("woff2");
-    font-weight: 400 700;
-    font-display: swap;
-  }
-  /* Local stand-in scaled to Ubuntu Mono's narrower glyphs, so placeholders
-     and late-swapping text occupy the same space as the real thing. */
-  @font-face {
-    font-family: "Ubuntu Mono Fallback";
-    src: local("DejaVu Sans Mono"), local("Menlo"), local("Liberation Mono"), local("Courier New");
-    size-adjust: 93%;
-  }
-
-  /* PaperColor Light, as configured in kitty */
-  :root {
-    --bg: #eeeeee;
-    --fg: #444444;
-    --dim: #878787;
-    --rule: #bcbcbc;
-    --red: #af0000;
-    --green: #008700;
-    --olive: #5f8700;
-    --blue: #0087af;
-    --navy: #005f87;
-    --pink: #d70087;
-    --purple: #8700af;
-    --orange: #d75f00;
-
-    --page: #e4e4e4;
-    --skeleton: #dadada;
-    --pad: min(5vw, 2.5rem);
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-
-  html { font-size: 112.5%; }
-
-  body {
-    margin: 0;
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: grid;
-    place-items: center;
-    padding: min(3vw, 2rem);
-    background: var(--page);
-    color: var(--fg);
-    font-family: "Ubuntu Mono", "Ubuntu Mono Fallback", ui-monospace, Consolas, monospace;
-    line-height: 1.4;
-  }
-
-  /* Two columns, photo first, at every width down to the single-column
-     breakpoint. The card stops growing at 44rem and floats in the centre. */
-  .card {
-    display: grid;
-    grid-template-columns: min(15rem, 36%) 1fr;
-    align-items: center;
-    gap: var(--pad);
-    width: 100%;
-    max-width: 44rem;
-    padding: var(--pad);
-    background: var(--bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    box-shadow: 0 1px 2px rgb(68 68 68 / 0.08), 0 12px 32px -12px rgb(68 68 68 / 0.25);
-  }
-
-  .photo {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    object-position: 50% 30%;
-    border-radius: 3px;
-    border: 1px solid var(--rule);
-    background: var(--skeleton); /* shows until the image arrives */
-  }
-
-  .text {
-    container-type: inline-size;
-    min-width: 0;
-  }
-
-  /* Ubuntu Mono advances 0.56em per glyph: "Bruno Beltran" (13ch) is ~7.3em
-     wide, so 13.2cqi always fits on one row. */
-  .name {
-    margin: 0 0 0.6em;
-    font-size: clamp(1.75rem, 13.2cqi, 2.75rem);
-    font-weight: 700;
-    line-height: 1.1;
-    white-space: nowrap;
-  }
-
-  .contact {
-    font-size: clamp(0.6rem, 7.2cqi, 1.1rem); /* email row is 24ch, ~13.5em */
-  }
-  .contact h2 {
-    margin: 0 0 0.25em;
-    font-size: inherit;
-    font-weight: 700;
-    color: var(--green);
-  }
-  .contact ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .contact li { white-space: nowrap; }
-  .placeholder { color: var(--pink); }
-
-  a {
-    color: var(--blue);
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-  }
-  a .arrow { color: var(--orange); }
-  a:hover { color: var(--navy); border-bottom-color: currentColor; }
-  a:focus-visible {
-    outline: 2px solid var(--purple);
-    outline-offset: 3px;
-    border-radius: 2px;
-  }
-
-  @media (min-width: 24.01em) {
-    /* Name no longer fits on one row at its minimum size: one row per name,
-       with the last name indented. */
-    @container (max-width: 13.2rem) {
-      .name {
-        font-size: clamp(1.4rem, 21.5cqi, 2.4rem);
-        margin-bottom: 0.5em;
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bruno Beltran</title>
+    <meta name="description" content="Bruno Beltran — contact information.">
+    <meta name="color-scheme" content="light">
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='2' fill='%23eeeeee'/%3E%3Crect x='3' y='3' width='5' height='10' fill='%23d70087'/%3E%3Crect x='9' y='3' width='4' height='10' fill='%23005f87'/%3E%3C/svg%3E"
+    >
+    <link
+      rel="preload"
+      href="fonts/ubuntu-mono.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <style>
+      @font-face {
+        font-family: "Ubuntu Mono";
+        src: url("fonts/ubuntu-mono.woff2") format("woff2");
+        font-weight: 400 700;
+        font-display: swap;
       }
-      .name { white-space: pre; }
-      .name .sp { font-size: 0; }
-      .name .sp::after { content: "\A"; }
-      .name .last { margin-left: 0.56em; }
-    }
-  }
+      /* Local stand-in scaled to Ubuntu Mono's narrower glyphs, so placeholders
+         and late-swapping text occupy the same space as the real thing. */
+      @font-face {
+        font-family: "Ubuntu Mono Fallback";
+        src:
+          local("DejaVu Sans Mono"), local("Menlo"), local("Liberation Mono"),
+          local("Courier New");
+        size-adjust: 93%;
+      }
 
-  /* Too narrow for two columns: photo, name, contact in one column. Text is
-     sized purely from the column width, so it keeps fitting at any width. */
-  @media (max-width: 24em) {
-    .card {
-      grid-template-columns: 1fr;
-      gap: var(--pad);
-    }
-    .name { font-size: 13.2cqi; margin-bottom: 0.5em; }
-    .contact { font-size: min(7.2cqi, 1.1rem); }
-  }
+      /* PaperColor Light, as configured in kitty */
+      :root {
+        --bg: #eeeeee;
+        --fg: #444444;
+        --dim: #878787;
+        --rule: #bcbcbc;
+        --red: #af0000;
+        --green: #008700;
+        --olive: #5f8700;
+        --blue: #0087af;
+        --navy: #005f87;
+        --pink: #d70087;
+        --purple: #8700af;
+        --orange: #d75f00;
 
-  /* While the web font is in flight (class set by the script below), each
-     piece of text is a grey box of its final size. The text stays in the
-     DOM, so screen readers and copy/paste are unaffected. */
-  .loading .t, .loading .t * { color: transparent !important; }
-  /* Box sizes come from the character count (--n) and Ubuntu Mono's 0.56em
-     advance rather than from whatever fallback font is installed, and sit on
-     the baseline inside an unchanged line box, so nothing moves on swap. */
-  .loading .t {
-    display: inline-block;
-    width: calc(var(--n) * 0.56em);
-    height: 0.75em;
-    overflow: hidden;
-    white-space: nowrap;
-    background: var(--skeleton);
-    border-radius: 3px;
-    border-bottom-color: transparent;
-  }
-</style>
-<script>
-  (function (d) {
-    var root = d.documentElement;
-    if (!d.fonts) return;
-    root.classList.add("loading");
-    function done() { root.classList.remove("loading"); }
-    d.fonts.load('1em "Ubuntu Mono"').then(done, done);
-    setTimeout(done, 3000); // give up and show the fallback font
-  })(document);
-</script>
-</head>
-<body>
-  <main class="card">
-    <img class="photo" src="bruno.jpg" width="1228" height="819" alt="Portrait of Bruno Beltran">
-    <div class="text">
-      <h1 class="name"><span class="t" style="--n:5">Bruno</span><span class="sp"> </span><span class="t last" style="--n:7">Beltran</span></h1>
-      <section class="contact">
-        <h2><span class="t" style="--n:11">Contact Me:</span></h2>
-        <ul>
-          <li><a class="t" style="--n:10" href="https://www.linkedin.com/in/brunobeltran/" rel="me noopener">LinkedIn <span class="arrow" aria-hidden="true">&#8599;</span></a></li>
-          <li><span class="t" style="--n:24"><span class="placeholder">[first][last]</span>0@gmail.com</span></li>
-        </ul>
-      </section>
-    </div>
-  </main>
-</body>
+        --page: #e4e4e4;
+        --skeleton: #dadada;
+        --pad: min(5vw, 2.5rem);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        font-size: 112.5%;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        /* biome-ignore lint/suspicious/noDuplicateProperties: 100vh is the fallback for browsers without dvh */
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: min(3vw, 2rem);
+        background: var(--page);
+        color: var(--fg);
+        font-family:
+          "Ubuntu Mono", "Ubuntu Mono Fallback", ui-monospace, Consolas, monospace;
+        line-height: 1.4;
+      }
+
+      /* Two columns, photo first, at every width down to the single-column
+         breakpoint. The card stops growing at 44rem and floats in the centre. */
+      .card {
+        display: grid;
+        grid-template-columns: min(15rem, 36%) 1fr;
+        align-items: center;
+        gap: var(--pad);
+        width: 100%;
+        max-width: 44rem;
+        padding: var(--pad);
+        background: var(--bg);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        box-shadow:
+          0 1px 2px rgb(68 68 68 / 0.08),
+          0 12px 32px -12px rgb(68 68 68 / 0.25);
+      }
+
+      .photo {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+        object-position: 50% 30%;
+        border-radius: 3px;
+        border: 1px solid var(--rule);
+        background: var(--skeleton); /* shows until the image arrives */
+      }
+
+      .text {
+        container-type: inline-size;
+        min-width: 0;
+      }
+
+      /* Ubuntu Mono advances 0.56em per glyph: "Bruno Beltran" (13ch) is ~7.3em
+         wide, so 13.2cqi always fits on one row. */
+      .name {
+        margin: 0 0 0.6em;
+        font-size: clamp(1.75rem, 13.2cqi, 2.75rem);
+        font-weight: 700;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+
+      .contact {
+        font-size: clamp(0.6rem, 7.2cqi, 1.1rem); /* email row is 24ch, ~13.5em */
+      }
+      .contact h2 {
+        margin: 0 0 0em;
+        font-size: inherit;
+        font-weight: 700;
+        color: var(--olive);
+      }
+      .contact ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .contact li {
+        white-space: nowrap;
+      }
+      .placeholder {
+        color: var(--pink);
+      }
+      .literal {
+        font-weight: 700;
+        -webkit-text-stroke: 0.02em currentColor;
+      }
+      /* Drawn in character cells under the email row, whose "0" is its 14th
+         character; that only lines up because the font is monospace. */
+      .contact .note {
+        white-space: pre;
+        line-height: 1.15;
+      }
+      /* Ubuntu Mono has no arrows, so this glyph comes from whatever font the
+         visitor has; the box keeps it one character cell wide regardless. */
+      .note .up {
+        display: inline-block;
+        width: 0.56em;
+        text-align: center;
+      }
+      .loading .note {
+        visibility: hidden;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: none;
+        border-bottom: 1px solid transparent;
+      }
+      a .arrow {
+        color: var(--orange);
+      }
+      a:hover {
+        color: var(--navy);
+        border-bottom-color: currentColor;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--purple);
+        outline-offset: 3px;
+        border-radius: 2px;
+      }
+
+      @media (min-width: 24.01em) {
+        /* Name no longer fits on one row at its minimum size: one row per name,
+           with the last name indented. */
+        @container (max-width: 13.2rem) {
+          .name {
+            font-size: clamp(1.4rem, 21.5cqi, 2.4rem);
+            margin-bottom: 0.5em;
+          }
+          .name {
+            white-space: pre;
+          }
+          .name .sp {
+            font-size: 0;
+          }
+          .name .sp::after {
+            content: "\A";
+          }
+          .name .last {
+            margin-left: 0.56em;
+          }
+        }
+      }
+
+      /* Too narrow for two columns: photo, name, contact in one column. Text is
+         sized purely from the column width, so it keeps fitting at any width. */
+      @media (max-width: 24em) {
+        .card {
+          grid-template-columns: 1fr;
+          gap: var(--pad);
+        }
+        .name {
+          font-size: 13.2cqi;
+          margin-bottom: 0.5em;
+        }
+        .contact {
+          font-size: min(7.2cqi, 1.1rem);
+        }
+      }
+
+      /* While the web font is in flight (class set by the script below), each
+         piece of text is a grey box of its final size. The text stays in the
+         DOM, so screen readers and copy/paste are unaffected. */
+      .loading .t,
+      .loading .t * {
+        /* biome-ignore lint/complexity/noImportantStyles: has to beat every text colour on the page, whatever its specificity */
+        color: transparent !important;
+      }
+      /* Box sizes come from the character count (--n) and Ubuntu Mono's 0.56em
+         advance rather than from whatever fallback font is installed, and sit on
+         the baseline inside an unchanged line box, so nothing moves on swap. */
+      .loading .t {
+        display: inline-block;
+        width: calc(var(--n) * 0.56em);
+        height: 0.75em;
+        overflow: hidden;
+        white-space: nowrap;
+        background: var(--skeleton);
+        border-radius: 3px;
+        border-bottom-color: transparent;
+      }
+    </style>
+    <script>
+      ((d) => {
+        var root = d.documentElement;
+        if (!d.fonts) return;
+        root.classList.add("loading");
+        function done() {
+          root.classList.remove("loading");
+        }
+        d.fonts.load('1em "Ubuntu Mono"').then(done, done);
+        setTimeout(done, 3000); // give up and show the fallback font
+      })(document);
+    </script>
+  </head>
+  <body>
+    <main class="card">
+      <img
+        class="photo"
+        src="bruno.jpg"
+        width="1228"
+        height="819"
+        alt="Portrait of Bruno Beltran"
+      >
+      <div class="text">
+        <!-- biome-ignore format: .name becomes white-space: pre in a narrow column, so its whitespace is rendered -->
+        <h1 class="name"><span class="t" style="--n:5">Bruno</span><span class="sp"> </span><span class="t last" style="--n:7">Beltran</span></h1>
+        <section class="contact">
+          <h2><span class="t" style="--n: 11;">Contact Me:</span></h2>
+          <ul>
+            <li>
+              <a
+                class="t"
+                style="--n: 10;"
+                href="https://www.linkedin.com/in/brunobeltran/"
+                rel="me noopener"
+                >LinkedIn <span class="arrow" aria-hidden="true">&#8599;</span></a
+              >
+            </li>
+            <li>
+              <span class="t" style="--n: 24;">
+                <!-- No idea how to make this look good... -->
+                <!-- <span class="placeholder">[first][last]0</span><span class=literal>@</span>gmail.com -->
+                <!-- [first][last]0<span class=literal>@</span>gmail.com -->
+                <!-- [first][last]0 @ gmail.com -->
+                <!-- [first][last]<span class="placeholder">0</span> @ gmail.com -->
+                <!-- [first][last]0 <span class="placeholder">@</span> gmail.com -->
+                <span class="placeholder">[first][last]0</span> @ gmail.com
+              </span>
+            </li>
+            <!-- biome-ignore format: .note is white-space: pre, so its whitespace is rendered -->
+            <li class="note"><span aria-hidden="true">             <span class="up">&#8593;</span>
+     </span>&quot;the number zero&quot;</li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </body>
 </html>

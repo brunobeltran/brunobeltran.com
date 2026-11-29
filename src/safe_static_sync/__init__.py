@@ -40,9 +40,10 @@ Purpose
 
 Some folders are worth keeping in every version they ever had, and worth reaching from
 any computer---for example CAD files, game assets, website "static" assets, etc. This
-package keeps such folders in step with a remote file store. On every computer they stay
-ordinary folders: add, edit, rename and delete files there, then run one command to
-publish.
+package keeps such folders in step with a remote file store. Each computer used to work
+with the store can treat them as ordinary folder(s): adding, editing, renaming and
+deleting files as usual---with a single command to "publish" any changes that's safe to
+run even if others have published changes in parallel.
 
 It was written for a website whose ``site/images`` and ``site/files`` are served at
 ``/images`` and ``/files``, and the examples below use that layout. Nothing in it
@@ -54,8 +55,8 @@ Goals
 1. **Nothing is lost.** Every version of every file ever published is kept
    forever, on the remote and on every computer that syncs. The history of
    any path can be walked from its current version back to its first.
-2. **Append-only.** History is a log that only grows. Published bytes are
-   never altered; published log records are never changed or removed.
+2. **Append-only.** The history only grows. Published bytes are never
+   altered; published history records are never changed or removed.
    (The single, deliberate exception is ``scrub``; see `Scrubbing`_.)
 3. **One writer at a time.** A lock held on the remote guarantees that two
    computers cannot publish simultaneously and clobber each other.
@@ -64,10 +65,10 @@ Goals
 5. **Backend-agnostic.** The core speaks to two small abstract interfaces,
    an object store and a lock. S3 with DynamoDB is the first implementation,
    not an assumption.
-6. **History travels with the files.** The log and every old version are
+6. **History travels with the files.** The history and every old version are
    stored on the remote beside the current files and are exactly as readable
    as they are: public, where the remote is a public website.
-7. **Transparent.** The log is a plain text file that can be read, diffed
+7. **Transparent.** The history is a plain text file that can be read, diffed
    and repaired with standard tools.
 8. **No unnecessary dependencies.** Every dependency is something that can
    break or disappear under a tool meant to run untouched for years. One is
@@ -100,10 +101,10 @@ version
 uuid
     A UUIDv7 minted for each upload event. Its first 48 bits are Unix
     milliseconds, so uuids sort by time and no separate timestamp is stored.
-    Every new uuid is greater than every uuid already in the log. ``ts``
+    Every new uuid is greater than every uuid already in the history. ``ts``
     below means those 48 bits as 12 hex digits, which are also the first 12
     hex digits of the uuid.
-log
+history
     ``.history.jsonl`` in the base folder: the database. One JSON object per line.
 remote
     A named remote file store: its storage plus its lock, behind the
@@ -111,7 +112,7 @@ remote
     `Configuration`_. The name ``local`` is reserved for this computer's
     working tree.
 cache
-    The local copy of the log. It only ever contains records that the remote
+    The local copy of the history. It only ever contains records that the remote
     has published.
 conflict
     A live path with more than one candidate for its current bytes and no
@@ -122,15 +123,15 @@ quarantine
     is never uploaded, and is never emptied by this package.
 
 
-The log
-=======
+The history
+===========
 
 Format
 ------
 
 A UTF-8 text file with one JSON object per line, keys sorted, lines sorted
-by ``(uuid, kind)``. That ordering is canonical: two logs holding the same
-records are byte-for-byte identical, and a normal publish only adds lines at
+by ``(uuid, kind)``. That ordering is canonical: two histories holding the
+same records are byte-for-byte identical, and a normal publish only adds lines at
 the end. There are three kinds of record. Records are immutable.
 
 ``blob``: bytes were stored for the first time. Key: ``(root, sha)``. ::
@@ -155,7 +156,7 @@ the end. There are three kinds of record. Records are immutable.
 
 ``prev`` lists the versions of the same ``(root, path)`` that this one
 supersedes: empty for the first version of a path, one entry normally, two
-or more for a merge (see `Merging two logs`_). ``sha`` must name a ``blob``
+or more for a merge (see `Merging two histories`_). ``sha`` must name a ``blob``
 record in the same root, or be ``null``.
 
 ``scrub``: a blob's bytes were destroyed. Key: ``(root, sha)``. See `Scrubbing`_. ::
@@ -172,7 +173,7 @@ Derived facts
 * *Scrubbed* version: one whose ``sha`` is named by a ``scrub`` record in
   its root. Its records are intact and its bytes are gone.
 * *Heads* of a path: its versions that no other version lists in ``prev``.
-  A healthy log has exactly one head per path.
+  A healthy history has exactly one head per path.
 * *Current version* of a path: its head. The path is *live* if the head has
   a ``sha`` and *deleted* if the head is a tombstone.
 * *History* of a path: follow ``prev`` from the head.
@@ -201,12 +202,13 @@ reverting a file adds a ``version`` line and stores nothing.
 Why a text file
 ---------------
 
-The data is one small log of a few hundred lines at most. A text log makes
+The history is a few hundred lines at most. Keeping it as text makes
 "append-only" literal, gives the canonical bytes that make two copies
 directly comparable, holds the list-valued ``prev`` without a join table,
 and is readable in a browser. The integrity rules a database engine would
 enforce (unique keys, ``sha`` and ``prev`` resolving, one head per path)
-are checked every time the log is loaded, and a log that fails is refused.
+are checked every time the history is loaded, and a history that fails is
+refused.
 
 
 Layout
@@ -218,7 +220,7 @@ On each computer
 ::
 
     site/
-    |-- .history.jsonl                       the cache of the log (gitignored)
+    |-- .history.jsonl                       the cache of the history (gitignored)
     |-- images/
     |   |-- .gitkeep
     |   |-- me.jpg                           -> .history/2026-11/01a2216edb78-5be0a913-me.jpg
@@ -272,8 +274,8 @@ blob, because an object store has no symlinks::
     /files/.history/2026-12/01a27ba61278-c41d77ab-brunocv.pdf
 
 Blob objects are written once. Live objects are replaced only by copying a
-stored blob over them, and removed only by a tombstone. The log object is
-replaced only by a log that contains every record of the one it replaces.
+stored blob over them, and removed only by a tombstone. The history object is
+replaced only by a history that contains every record of the one it replaces.
 
 
 Reading the working tree
@@ -306,7 +308,7 @@ Avoiding hashes
 A file is taken to hold a known blob's bytes without hashing when its
 ``size`` and ``mtime_ns`` equal those in the ``blob`` record. Otherwise it
 is hashed. mtime is used rather than ctime because it can be stored in the
-log and reapplied to a blob downloaded on another computer; ctime is private
+history and reapplied to a blob downloaded on another computer; ctime is private
 to one filesystem and changes when a file is moved or made read-only.
 
 * Intact blob: ``size`` and ``mtime_ns`` match its record. Checked for every
@@ -342,7 +344,7 @@ One sync
         start([sync]) --> scan[Scan both roots against the cache:<br/>intents = added, replaced, edited in place,<br/>re-pointed, deleted]
         scan --> lock[Acquire the remote lock]
         lock -- held by another computer --> stop([stop: report the holder])
-        lock --> dl[Download the remote log and validate it]
+        lock --> dl[Download the remote history and validate it]
         dl --> sup{Does it contain every<br/>record in the cache?}
         sup -- no --> wrong([stop: this cache belongs to another<br/>history; use merge])
         sup -- yes --> fetch[Download blobs this computer lacks, verify sha,<br/>set mtime, chmod 0444; restore damaged blobs;<br/>remove blobs named by scrub records]
@@ -355,10 +357,10 @@ One sync
         any -- yes --> rows[Build records: mint uuids, prev = current head,<br/>reuse an existing blob when the sha is known]
         rows --> up1[Upload new blobs]
         up1 --> up2[Copy blobs over changed live paths;<br/>delete tombstoned live paths]
-        up2 --> chk[Confirm the lock is still ours]
-        chk --> up3[Upload the log = remote log + new records]
+        up2 --> chk[Renew the lock, which proves it is still ours]
+        chk --> up3[Upload the history = remote history + new records]
         up3 --> local[Move new bytes into .history, chmod 0444,<br/>replace live paths with symlinks]
-        local --> save[Write the cache = the remote log]
+        local --> save[Write the cache = the remote history]
         save --> unlock[Release the lock]
         unlock --> done([done])
 
@@ -367,11 +369,11 @@ One sync
    against the cache as it stood before the download, which is what makes
    "this path is missing" mean "deleted here" and not "new elsewhere".
 2. **Lock.** Take the remote lock or stop. Nothing has been changed yet.
-3. **Pull.** Download the remote log. It must contain every record in the
+3. **Pull.** Download the remote history. It must contain every record in the
    cache. Download every blob this computer lacks, so that it holds the
    whole history. For each path without a local intent, make the tree match
    the remote's current version.
-4. **Hold conflicts.** An intent on a path whose head in the downloaded log
+4. **Hold conflicts.** An intent on a path whose head in the downloaded history
    is not its head in the cache competes with a change published from
    another computer. An in-place edit of a blob that several paths use
    does not say which paths it was for. Both are set aside as in
@@ -379,19 +381,19 @@ One sync
 5. **Record.** Turn each remaining intent into records. A new version's
    ``prev`` is the path's head, which is the version the change was made
    against.
-6. **Publish**, in an order that makes the log the commit point: new blobs,
-   then live paths, then (after confirming the lock) the log.
-7. **Settle locally.** Only after the log is published are local files moved
+6. **Publish**, in an order that makes the history the commit point: new blobs,
+   then live paths, then (after renewing the lock) the history.
+7. **Settle locally.** Only after the history is published are local files moved
    into ``.history`` and replaced by symlinks, and the cache written.
 8. **Unlock.**
 
 The cache therefore never holds a record the remote lacks, and an
 interrupted run is repaired by running again:
 
-* stopped before the log upload: the working tree is untouched and the
+* stopped before the history upload: the working tree is untouched and the
   intents are found again. Blobs already uploaded are unreferenced and
   harmless; ``verify`` lists them.
-* stopped after the log upload: the next pull finds the published versions;
+* stopped after the history upload: the next pull finds the published versions;
   the files still sitting in the tree match them by size and mtime and are
   moved into place.
 
@@ -432,16 +434,16 @@ Several computers
         participant B as Laptop B
         Note over A: replaces files/brunocv.pdf
         A->>L: acquire
-        A->>W: get log
+        A->>W: get history
         B->>L: acquire
         L-->>B: refused, held by A
-        A->>W: put blob, copy to live path, put log
+        A->>W: put blob, copy to live path, put history
         A->>L: release
         Note over B: adds images/talk.png
         B->>L: acquire
-        B->>W: get log, get A's blob
+        B->>W: get history, get A's blob
         Note over B: brunocv.pdf now links to A's version
-        B->>W: put blob, copy to live path, put log
+        B->>W: put blob, copy to live path, put history
         B->>L: release
 
 
@@ -461,8 +463,8 @@ computer last synced                        name: its current version.
 ``sync``: an in-place edit of a blob that   ``local``: the edited bytes. The
 several paths use; one conflict per path    remote's name: the bytes as
                                             published.
-``merge``: a path with a head in each log   The destination's name and the
-                                            source's name: each one's head.
+``merge``: a path with a head in each       The destination's name and the
+history                                     source's name: each one's head.
 ==========================================  ================================
 
 Two candidates with the same bytes, or two deletions, are not a conflict.
@@ -524,19 +526,19 @@ other path as usual, and names the pending conflicts in each run's report.
 ``merge`` does not start while any conflict is pending.
 
 
-Merging two logs
-================
+Merging two histories
+=====================
 
 Within one remote the lock keeps history linear, so there is nothing to
 merge. Two remotes that each accepted uploads have diverged, and a plain
-union of their records is not a valid log. Starting from ``v1`` of a path on
+union of their records is not a valid history. Starting from ``v1`` of a path on
 both, with ``v2`` published to one and ``v3`` to the other, the union has
 two heads::
 
     v1 <-- v2        (remote X)
     v1 <-- v3        (remote Y)
 
-``merge`` brings a *source* log into a *destination* remote, under the
+``merge`` brings a *source* history into a *destination* remote, under the
 destination's lock:
 
 1. **Blobs.** For each source ``blob`` record whose ``(root, sha)`` the
@@ -594,11 +596,11 @@ Then, in order:
    blob;
 2. destroy the blob object and those live objects on the remote, including
    any stored prior generations and cached copies the backend controls;
-3. publish the log;
+3. publish the history;
 4. delete the local blob and symlinks.
 
-The ``blob`` and ``version`` records remain, so the log still shows that the
-bytes existed, their sha, and the paths they were published at; ``log PATH`` marks
+The ``blob`` and ``version`` records remain, so the history still shows that the
+bytes existed, their sha, and the paths they were published at; ``history PATH`` marks
 those versions as scrubbed. Every other
 computer deletes its copy of the blob on its next sync. Scrubbed bytes
 cannot be recorded again in that root. Copies already fetched by third
@@ -610,40 +612,86 @@ Backends
 
 The core uses two interfaces and nothing else. A backend supplies both.
 
-``ObjectStore``
+:py:class:`~safe_static_sync.backends.ObjectStore`
 
-=====================  ====================================================
-``get(key)``           Read an object.
-``put(key, data)``     Create or replace an object. Used for blobs (created
-                       once) and the log.
-``copy(src, dst)``     Server-side copy; publishes a blob at a live path.
-``delete(key)``        Remove a live object (tombstones).
-``destroy(key)``       Remove an object beyond recovery, with all retained
-                       generations and cached copies (``scrub`` only).
-``stat(key)``          Size of an object, or absent (``verify`` only).
-=====================  ====================================================
+========================  =================================================
+``download(key, file)``   Stream an object into a file.
+``upload(key, file)``     Stream a file into an object, creating or
+                          replacing it. Blobs are created once; the history is
+                          replaced on every publish.
+``copy(src, dst)``        Server-side copy; publishes a blob at a live path.
+``delete(key)``           Remove a live object (tombstones).
+``destroy(key)``          Remove an object beyond recovery, with all
+                          retained generations and cached copies (``scrub``
+                          only).
+``stat(key)``             Size of an object, or absent (``verify`` only).
+========================  =================================================
 
-Listing is not part of the interface: the log names every object.
+Objects move to and from files and are never held in memory. Listing is not
+part of the interface: the history names every object. A dry run reaches the remote
+through a wrapper that passes reads on and refuses every write.
 
-``Lock``
+:py:class:`~safe_static_sync.backends.Lock`
 
-=====================  ====================================================
-``acquire(owner)``     Take the lock for a lease period, or fail and report
-                       the current owner and when it took the lock. An
-                       expired lease may be taken over.
-``confirm()``          True if this process still holds an unexpired lease
-                       with enough time left to finish. Called immediately
-                       before the log is uploaded.
-``release()``          Give the lock up.
-=====================  ====================================================
+========================  =================================================
+``acquire(owner)``        Take the lock for a lease period, or fail and
+                          report the current owner and when it took the
+                          lock. An expired lease may be taken over.
+``renew()``               Start a fresh lease period, or fail if the lease
+                          already ran out or was taken over. Called between
+                          remote operations once a third of the lease has
+                          gone by, so a run of any length keeps the lock,
+                          and once more immediately before the history is
+                          uploaded, as proof that the lock is still held.
+``release()``             Give the lock up.
+========================  =================================================
 
 The lease lets a crashed run stop blocking others without manual cleanup.
+
+:py:class:`~safe_static_sync.backends.Infrastructure`
+
+============================  =============================================
+``state()``                   Whether the resources behind the store and
+                              lock exist: absent, in progress, ready or
+                              broken.
+``plan(description)``         What ``provision`` would create, rendered for
+                              a person to read.
+``provision(description)``    Create whatever is missing and leave alone
+                              what already matches, so that running it
+                              twice is the same as running it once.
+``problems()``                What is wrong with the resources, including
+                              any setting that decides what the remote
+                              costs.
+============================  =============================================
+
+Everything needed to create a remote's resources is in its ``remotes`` table, so
+the configuration is the only description of the remote. The description passed
+in says who provisioned it, from which computer and checkout, when, and for which
+roots. It is stored with the resources the first time and kept from then on.
+Using a remote whose resources are absent fails with an instruction to provision.
+
+Directory
+---------
+
+``type = "directory"`` with a ``path``: a folder on this computer or a mounted
+drive. Objects are files under it and the lock is a file beside them. It is
+what sandboxes and tests publish to, and works as a plain backup target.
 
 S3 and DynamoDB
 ---------------
 
+``type = "s3-dynamodb"``, installed with the ``aws`` extra.
+
+* The bucket, the lock table and an IAM policy that allows exactly what syncing
+  does are one CloudFormation stack, named after the bucket and rendered from
+  the remote's settings. The policy is named after the bucket with ``-sync``
+  added, and is attached to nobody.
+* Provisioning needs an administrator's credentials. Everything else needs only
+  the sync policy.
+
+
 * Objects are S3 objects under an optional key prefix.
-  Blobs are stored with an immutable cache policy; live objects and the log
+  Blobs are stored with an immutable cache policy; live objects and the history
   with a short one.
 * The lock is one item in a DynamoDB table, taken with a conditional write
   (item absent or lease expired) and released with a conditional delete.
@@ -657,7 +705,7 @@ Staying inside the free tier is a design constraint, not an expectation:
 
 * DynamoDB: one table in provisioned mode at 1 read and 1 write capacity
   unit, holding one item. A sync makes about three requests to it.
-* S3: a sync makes one log download, one log upload, and a small constant
+* S3: a sync makes one history download, one history upload, and a small constant
   number of requests per *changed* file. Unchanged files cost nothing,
   nothing is ever listed, and a blob is downloaded to a given computer once.
 * No other AWS service is required by this package.
@@ -674,8 +722,8 @@ Every key, with the optional ones showing their defaults::
     [tool.safe-static-sync]
     base = "site"                    # folder holding the roots and the cache
     roots = ["images", "files"]
-    log = ".history.jsonl"           # optional
-    remote = "aws"                   # optional when only one remote is defined
+    history = ".history.jsonl"       # optional
+    default-remote = "aws"           # optional when only one remote is defined
 
     [tool.safe-static-sync.remotes.aws]
     type = "s3-dynamodb"
@@ -687,14 +735,17 @@ Every key, with the optional ones showing their defaults::
 
 Each table under ``remotes`` defines one remote. Its key is the remote's
 name, which labels its candidates in `Conflicts`_ and is what ``merge``
-takes; ``local`` is not allowed. Everything in the table except ``type``
-belongs to the chosen backend.
+takes; ``local`` is not allowed. ``type`` chooses the backend, and the other
+keys are that backend's: a missing required key or one the backend does not
+have is an error as soon as the configuration is read.
 
 
 Commands
 ========
 
 =====================  ====================================================
+``provision``          Create the resources the remote needs, then check
+                       them. Changes nothing when they already exist.
 ``status``             Offline. Scan and print the intents a sync would
                        publish and the conflicts still pending.
 ``sync``               Everything in `One sync`_.
@@ -702,26 +753,45 @@ Commands
                        their entries that are missing.
 ``resolve [-i]``       Publish the decisions made in ``.history/conflicts``,
                        or ask for them on the terminal with ``-i``.
-``log PATH``           Print the history of one live path.
-``verify``             Check the log's integrity rules, every local blob's
-                       sha, and that every remote object the log names
+``history PATH``       Print the history of one live path.
+``verify``             Check the history's integrity rules, every local blob's
+                       sha, and that every remote object the history names
                        exists with the right size.
 ``merge SOURCE``       Merge the remote named SOURCE into the configured one.
 ``scrub UUID``         Destroy one blob's bytes. See `Scrubbing`_.
 =====================  ====================================================
 
+``provision``, ``sync``, ``resolve``, ``merge`` and ``scrub`` take ``--dry-run``, which reports
+what would happen and changes nothing, here or on the remote. ``verify
+--offline`` skips the checks that need the remote. ``--remote NAME`` before the
+command uses a remote other than the configured one.
+
+The log
+-------
+
+Every run appends to one log file, ``safe-static-sync/safe-static-sync.log`` in
+``$XDG_STATE_HOME`` (``~/.local/state`` when that is unset). It records the
+command, every call made to the remote, each time the lock is taken, renewed
+or released, everything the command printed, and the exit status. The terminal
+shows only warnings and errors from it; ``-v`` before the command shows all of
+it as the command runs.
+
+A failure the user can act on is one line on stderr and exit status 1. Any
+other exception is a bug in this package: it is reported as one, with its
+traceback in the log file, and the exit status is 70.
+
 
 Invariants
 ==========
 
-* Records are only added to the log, and a published log is only replaced by
+* Records are only added to the history, and a published history is only replaced by
   a superset of itself.
 * A blob's bytes never change after it is written; any difference from its
   sha is repaired from the remote.
 * Every path has exactly one head.
 * Every ``sha`` in a version names a blob record in the same root; every
   blob record's file exists on the remote unless a scrub record names it.
-* The cache is always a published log.
+* The cache is always a published history.
 * Bytes the user put in the working tree are never discarded: they become a
   version, are found identical to one, or are quarantined.
 * The tool never settles a conflict. A conflicted path changes only through

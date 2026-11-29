@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 ASCII rendering of a single nucleosome from a parametric 3D model.
 
@@ -17,15 +16,62 @@ ASCII character that best matches its direction in each cell it crosses.
 import argparse
 import itertools
 import math
+from collections.abc import Iterator
 
-R, P, TURNS = 4.18, 2.39, 1.65  # superhelix (Luger et al. 1997)
-DNA_R = 1.0  # B-DNA radius
-CORE_R, CORE_H = 2.7, 4.6  # histone octamer, drawn a little small
-SUB = 4  # depth-buffer pixels per character column
-TOL = 0.8  # nm of depth slack for hidden-line tests
+type Point3 = tuple[float, float, float]
+"""
+A point of the model in nm, as ``(x, y, z)``.
+"""
+
+type Point2 = tuple[float, float]
+"""
+A point on the page, as ``(across, down)``.
+"""
+
+R = 4.18
+"""
+Radius of the DNA superhelix in nm (Luger et al.
+
+1997).
+"""
+
+P = 2.39
+"""
+Pitch of the DNA superhelix in nm.
+"""
+
+TURNS = 1.65
+"""
+How many times the DNA goes around the histone octamer.
+"""
+
+DNA_R = 1.0
+"""
+Radius of B-DNA in nm.
+"""
+
+CORE_R = 2.7
+"""
+Radius of the histone octamer in nm, drawn a little small.
+"""
+
+CORE_H = 4.6
+"""
+Height of the histone octamer in nm, drawn a little small.
+"""
+
+SUB = 4
+"""
+Depth-buffer pixels per character column.
+"""
+
+TOL = 0.8
+"""
+How many nm behind a surface a line may be and still count as visible.
+"""
 
 
-def rot(v, tilt, spin):
+def rot(v: Point3, tilt: float, spin: float) -> Point3:
     """
     Spin about z (in the nucleosome's plane), then tilt about x.
     """
@@ -36,7 +82,7 @@ def rot(v, tilt, spin):
     return (x, c * y - s * z, s * y + c * z)
 
 
-def centerline(linker, ds):
+def centerline(linker: float, ds: float) -> Iterator[Point3]:
     """
     Points along the DNA axis, linker to linker.
     """
@@ -57,8 +103,15 @@ def centerline(linker, ds):
 
 
 def render(  # noqa: C901
-    cols, tilt, spin, linker, aspect=2.0, rung=0.0, core=".", margin=1
-):
+    cols: int,
+    tilt: float,
+    spin: float,
+    linker: float,
+    aspect: float = 2.0,
+    rung: float = 0.0,
+    core: str = ".",
+    margin: int = 1,
+) -> str:
     """
     Draw the nucleosome as text, ``cols`` characters wide.
 
@@ -71,13 +124,13 @@ def render(  # noqa: C901
     px = 1 / (scale * SUB)  # nm per depth-buffer pixel
     line = [rot(p, tilt, spin) for p in centerline(linker, px * 0.5)]
 
-    def to_px(x, y):
+    def to_px(x: float, y: float) -> Point2:
         return (x + extent) / px + margin * SUB, (extent - y) / px + margin * SUB
 
     # --- depth buffer of the opaque bodies -------------------------------
-    depth = {}
+    depth: dict[tuple[int, int], tuple[float, str]] = {}
 
-    def splat(x, y, z, kind, rad):
+    def splat(x: float, y: float, z: float, kind: str, rad: float) -> None:
         cx, cy = to_px(x, y)
         n = int(rad / px) + 1
         for j in range(int(cy) - n, int(cy) + n + 1):
@@ -106,16 +159,18 @@ def render(  # noqa: C901
                         *rot((i * step, j * step, CORE_H / 2), tilt, spin), "core", px
                     )
 
-    def visible(x, y, z):
+    def visible(x: float, y: float, z: float) -> bool:
         cx, cy = to_px(x, y)
         d = depth.get((int(cx), int(cy)))
         return d is None or z >= d[0] - TOL
 
     # --- visible strokes: two tube outlines, plus rungs --------------------
-    strokes = []  # lists of (col, row) in fractional character coordinates
+    strokes: list[
+        list[Point2]
+    ] = []  # lists of (col, row) in fractional character coordinates
 
-    def add_stroke(points):
-        run = []
+    def add_stroke(points: list[Point3]) -> None:
+        run: list[Point2] = []
         for x, y, z in points:
             if visible(x, y, z):
                 cx, cy = to_px(x, y)
@@ -126,10 +181,10 @@ def render(  # noqa: C901
         if run:
             strokes.append(run)
 
-    normals = []
+    normals: list[Point2] = []
     for i in range(len(line)):
-        a, b = line[max(i - 1, 0)], line[min(i + 1, len(line) - 1)]
-        tx, ty = b[0] - a[0], b[1] - a[1]
+        before, after = line[max(i - 1, 0)], line[min(i + 1, len(line) - 1)]
+        tx, ty = after[0] - before[0], after[1] - before[1]
         n = math.hypot(tx, ty) or 1.0
         normals.append((-ty / n, tx / n))
     for side in (1, -1):
@@ -158,7 +213,7 @@ def render(  # noqa: C901
     # --- strokes to characters ---------------------------------------------
     # One character per row for steep strokes and one per column for shallow
     # ones, placed where the stroke crosses the row's / column's midline.
-    grid = {}
+    grid: dict[tuple[int, int], str] = {}
     for run in strokes:
         for (c0, r0), (c1, r1) in itertools.pairwise(run):
             dc, dr = c1 - c0, r1 - r0
@@ -180,15 +235,16 @@ def render(  # noqa: C901
                     grid[row, col] = "-"
 
     rows = int(2 * extent * scale / aspect) + 2 * margin + 1
-    out = []
+    out: list[str] = []
     for r in range(rows):
-        chars = []
-        for c in range(cols):
-            ch = grid.get((r, c))
-            if ch is None:
-                d = depth.get((c * SUB + SUB // 2, int((r + 0.5) * SUB * aspect)))
-                ch = core if d and d[1] == "core" and (r + c) % 2 == 0 else " "
-            chars.append(ch)
+        chars: list[str] = []
+        for column in range(cols):
+            cell = grid.get((r, column))
+            if cell is None:
+                d = depth.get((column * SUB + SUB // 2, int((r + 0.5) * SUB * aspect)))
+                on_core = d is not None and d[1] == "core" and (r + column) % 2 == 0
+                cell = core if on_core else " "
+            chars.append(cell)
         out.append("".join(chars).rstrip())
     while out and not out[0]:
         out.pop(0)
@@ -197,7 +253,10 @@ def render(  # noqa: C901
     return "\n".join(out)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """
+    Print one nucleosome, as the ``ascii-nucleosome`` command.
+    """
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cols", type=int, default=64)
     ap.add_argument("--tilt", type=float, default=35, help="degrees away from face-on")

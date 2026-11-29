@@ -22,7 +22,31 @@ import functools
 import http.server
 import pathlib
 import time
-from typing import BinaryIO, ClassVar, NamedTuple, override
+from typing import BinaryIO, ClassVar, NamedTuple, Protocol, override
+
+
+class Readable[Text: (str, bytes)](Protocol):
+    """
+    Anything a response body can be read from in pieces.
+    """
+
+    def read(self, length: int = ..., /) -> Text:
+        """
+        Give at most ``length`` characters or bytes; nothing at the end.
+        """
+        ...
+
+
+class Writable[Text: (str, bytes)](Protocol):
+    """
+    Anything a response body can be written to.
+    """
+
+    def write(self, data: Text, /) -> object:
+        """
+        Accept one piece of the body.
+        """
+        ...
 
 
 class Profile(NamedTuple):
@@ -41,18 +65,24 @@ PROFILES = {
     "3g": Profile(kbps=400, latency_seconds=0.4),
     "fast": Profile(kbps=0, latency_seconds=0.0),
 }
+"""
+The connections ``--profile`` can choose between.
+"""
 
-# A throttled body goes out in this many evenly spaced pieces per second, so
-# the browser sees a steady trickle and not one burst per second.
 WRITES_PER_SECOND = 20
+"""
+How many evenly spaced pieces a throttled body goes out in each second.
+
+That gives the browser a steady trickle and not one burst per second.
+"""
 
 
 class SlowHandler(http.server.SimpleHTTPRequestHandler):
     """
     Static file handler that delays and throttles every response.
 
-    ``http.server`` builds a new handler for each request, so the settings live on the
-    class and ``main`` assigns them once before serving.
+    :py:mod:`http.server` builds a new handler for each request, so the settings live on
+    the class and :py:func:`~slow_server.main` assigns them once before serving.
     """
 
     profile: ClassVar[Profile] = PROFILES["fast"]
@@ -82,19 +112,29 @@ class SlowHandler(http.server.SimpleHTTPRequestHandler):
         return super().send_head()
 
     @override
-    def copyfile(self, source: BinaryIO, outputfile: BinaryIO) -> None:
+    def copyfile[Text: (str, bytes)](
+        self, source: Readable[Text], outputfile: Writable[Text]
+    ) -> None:
         """
         Send the response body no faster than the profile's speed.
+
+        A browser that reloads or navigates away drops its unfinished downloads, which
+        slow responses make common; that is logged in one line, not raised.
         """
-        if not self.profile.kbps:
-            super().copyfile(source, outputfile)
-            return
-        bytes_per_second = self.profile.kbps * 1000 // 8
-        write_bytes = bytes_per_second // WRITES_PER_SECOND
-        while data := source.read(write_bytes):
-            outputfile.write(data)
-            outputfile.flush()
-            time.sleep(len(data) / bytes_per_second)
+        try:
+            if not self.profile.kbps:
+                super().copyfile(source, outputfile)
+                return
+            bytes_per_second = self.profile.kbps * 1000 // 8
+            write_bytes = bytes_per_second // WRITES_PER_SECOND
+            while data := source.read(write_bytes):
+                outputfile.write(data)
+                self.wfile.flush()
+                time.sleep(len(data) / bytes_per_second)
+        except ConnectionError:
+            self.log_message(
+                "%s abandoned by the browser before it finished", self.path
+            )
 
     @override
     def log_message(self, format: str, *args: object) -> None:

@@ -10,3 +10,5 @@ Documentation for the packages that build and publish the site.
 
    safe-static-sync
    slow-server
+   agent-tools
+   ascii-science
