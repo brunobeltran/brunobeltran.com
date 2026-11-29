@@ -3,3 +3,14 @@ a.out
 *.exe
 *.png
 *.xcf
+
+# Python / uv
+.venv/
+__pycache__/
+
+# safe-static-sync: the static file store is published by the sync tool, not git
+/site/images/*
+!/site/images/.gitkeep
+/site/files/*
+!/site/files/.gitkeep
+/site/.history.jsonl

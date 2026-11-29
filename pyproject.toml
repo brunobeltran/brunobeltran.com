@@ -1,0 +1,16 @@
+[project]
+name = "safe-static-sync"
+version = "0.1.0"
+description = "Append-only, fully versioned static file store for a static website."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.safe-static-sync]
+site = "site"
+roots = ["images", "files"]
+log = ".history.jsonl"
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12"]
+build-backend = "uv_build"
