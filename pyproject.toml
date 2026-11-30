@@ -1,0 +1,145 @@
+[project]
+name = "safe-static-sync"
+version = "0.1.0"
+description = "Keeps local folders in step with an append-only, fully versioned remote file store."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "markdown-it-py>=4,<5",
+    "pydantic>=2",
+]
+
+[project.scripts]
+safe-static-sync = "safe_static_sync.cli:main"
+slow-server = "slow_server:main"
+docstring-review = "agent_tools.docstring_review:main"
+docstring-links = "agent_tools.docstring_links:main"
+markdown-review = "agent_tools.markdown_review:main"
+ascii-nucleosome = "ascii_science.nucleosome:main"
+
+[project.optional-dependencies]
+aws = [
+    "boto3>=1.44.13",
+]
+
+[tool.uv.build-backend]
+module-name = ["safe_static_sync", "slow_server", "agent_tools", "ascii_science"]
+
+[tool.safe-static-sync]
+base = "site"
+roots = ["images", "files"]
+history = ".history.jsonl"
+default-remote = "downloads"
+
+[tool.safe-static-sync.remotes.aws]
+type = "s3-dynamodb"
+bucket = "com-brunobeltran-www"
+lock-table = "com-brunobeltran-www-dynamodb"
+
+[tool.safe-static-sync.remotes.downloads]
+type = "directory"
+path = "~/Downloads/com-brunobeltran-www"
+
+[build-system]
+requires = ["uv_build>=0.11.6,<0.12"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "docformatter>=1.7.8",
+    "furo>=2025.12.19",
+    "moto[cloudformation,dynamodb,s3]>=5.2.6",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "sphinx>=9.2.0",
+    "sphinxcontrib-mermaid>=2.1.1",
+    "types-boto3[cloudformation,dynamodb,iam,s3]>=1.44.13",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+  "A",      # Disallow shadowing builtins.
+  "B",      # flake8-bugbear
+  "C4",     # flake8-comprehensions (also covers generator misuse).
+  "C90",    # mccabe (max cyclomatic complexity of 10)
+  "D",      # pydocstyle
+  "D213",   # Multi-line docstring style
+  "E",      # Pycodestyle "(E)rrors"
+  "ERA",    # Eradicate (unused code)
+  "F",      # pyflakes (many miscellaneous rules)
+  "I",      # Check isort compliance
+  "N",      # Pep8-naming
+  "PD",     # "pandas-vet"
+  "PERF",   # perflint, partially overlapps C4.
+  "PGH",    # pygrep-hooks (noqa codes and mock access)
+  "PLE",    # pylint "error"-level rules
+  "PT",     # flake8-pytest-style
+  "PTH",    # flake8-use-pathlib
+  "RET",    # flake8-return, (enforce no-unnecessary-else)
+  "RUF",    # ruff-specific rules
+  "S",      # flake8-bandit
+  "SIM",    # flake8-simplify
+  "SLF",    # flake8-self (private member access)
+  "SLOT",   # flake8-slots
+  "T10",    # flake8-debugger (lint out debugger calls)
+  "TD",     # flake8-todos (enforce todo assignment+links)
+  "TRY004", # most TRY rules are too rigid.
+  "UP",     # https://docs.astral.sh/ruff/rules/#pyupgrade-up
+  "W",      # Pycodestyle "(W)arnings"
+]
+ignore = [
+  "D200", # Every docstring starts on the line after its opening quotes.
+]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"*_test.py" = [
+  "D100",
+  "D102",
+  "D103",
+  "S101",   # pytest tests are made of asserts.
+  "SLF001", # Allow tests to access private members.
+]
+
+[tool.ruff.lint.isort]
+combine-as-imports = true
+force-wrap-aliases = true
+known-first-party = ["safe_static_sync", "slow_server", "agent_tools", "ascii_science", "tests"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
+docstring-code-line-length = "dynamic"
+
+[tool.docformatter]
+recursive = true
+pre-summary-newline = true
+make-summary-multi-line = true
+wrap-summaries = 88
+wrap-descriptions = 88
+
+[tool.pytest.ini_options]
+python_files = ["*_test.py"]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+plugins = [
+  "pydantic.mypy",
+]
+check_untyped_defs = true
+disallow_any_unimported = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+show_error_codes = true
+warn_return_any = true
+warn_unused_ignores = true
+files = ["src", "tests", "docs"]

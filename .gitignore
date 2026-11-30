@@ -3,3 +3,23 @@ a.out
 *.exe
 *.png
 *.xcf
+
+# Python / uv
+.venv/
+__pycache__/
+
+# safe-static-sync: the static file store is published by the sync tool, not git
+/site/images/*
+!/site/images/.gitkeep
+/site/files/*
+!/site/files/.gitkeep
+/site/.history.jsonl
+
+# The documentation site, built by Sphinx from docs/ and the docstrings
+/site/tools/
+
+# Local build and scratch output
+/tmp/
+
+# Biome, which lints and formats site/index.html
+/node_modules/
